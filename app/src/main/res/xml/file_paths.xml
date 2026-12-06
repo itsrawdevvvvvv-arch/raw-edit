@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="export_cache" path="." />
+    <files-path name="projects" path="rawedit_projects/" />
+    <external-files-path name="exported_movies" path="Movies/RawEdit/" />
+</paths>
