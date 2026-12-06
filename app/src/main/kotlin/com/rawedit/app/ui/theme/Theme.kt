@@ -1,23 +1,27 @@
 package com.rawedit.app.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 object RawColors {
-    val ObsidianBg = Color(0xFF090B10)
-    val SurfaceCard = Color(0xFF121622)
-    val SurfaceElevated = Color(0xFF1A2032)
-    val BorderSubtle = Color(0xFF262F45)
+    // Pure OLED black base + crisp glass surfaces inspired by Mochy-Music's dark studio look
+    val ObsidianBg = Color(0xFF000000)
+    val SurfaceCard = Color(0xFF121216)
+    val SurfaceElevated = Color(0xFF1A1A22)
+    val BorderSubtle = Color(0xFF282834)
     val PrimaryViolet = Color(0xFF8B5CF6)
-    val AccentCyan = Color(0xFF06B6D4)
-    val AccentAmber = Color(0xFFF59E0B)
-    val AccentPink = Color(0xFFEC4899)
-    val AccentEmerald = Color(0xFF10B981)
+    val AccentCyan = Color(0xFF22D3EE)
+    val AccentAmber = Color(0xFFFBBF24)
+    val AccentPink = Color(0xFFF472B6)
+    val AccentEmerald = Color(0xFF34D399)
     val TextPrimary = Color(0xFFF8FAFC)
-    val TextSecondary = Color(0xFF94A3B8)
-    val DangerRed = Color(0xFFEF4444)
+    val TextSecondary = Color(0xFFB0B3C0)
+    val DangerRed = Color(0xFFF87171)
 }
 
 private val DarkPalette = darkColorScheme(
@@ -36,10 +40,19 @@ private val DarkPalette = darkColorScheme(
     error = RawColors.DangerRed
 )
 
+private val RawShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
+
 @Composable
 fun RawEditTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = DarkPalette,
+        shapes = RawShapes,
         content = content
     )
 }

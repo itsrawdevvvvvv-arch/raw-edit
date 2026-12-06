@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import com.rawedit.app.ui.motion.RawMotionSpecs
 import com.rawedit.app.ui.screens.editor.EditorScreen
 import com.rawedit.app.ui.screens.home.HomeScreen
 import com.rawedit.app.ui.screens.plugins.PluginsScreen
@@ -167,7 +169,12 @@ private fun RawEditAppRoot(
         }
     }
 
-    when (val current = route) {
+    AnimatedContent(
+        targetState = route,
+        transitionSpec = RawMotionSpecs.routeTransition { _, target -> target !is AppRoute.Home },
+        label = "rawEditRouteTransition"
+    ) { current ->
+        when (current) {
         is AppRoute.Home -> {
             HomeScreen(
                 projects = projects,
@@ -250,6 +257,7 @@ private fun RawEditAppRoot(
                 onUpdateSettings = { app.projectRepository.updateSettings(it) },
                 onBack = { route = AppRoute.Home }
             )
+        }
         }
     }
 }

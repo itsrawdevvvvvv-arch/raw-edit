@@ -21,8 +21,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.rawedit.app.ui.motion.AmbientTopGlow
+import com.rawedit.app.ui.motion.RawMotionSpecs
+import com.rawedit.app.ui.motion.damageBoundary
+import com.rawedit.app.ui.motion.tactilePressScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -157,16 +162,41 @@ fun HomeScreen(
             }
     }
 
+    val listState = rememberLazyListState()
+    val glowLeftColor = Color(pinnedProjects.firstOrNull()?.accentColorHex ?: 0xFF8B5CF6L)
+    val glowRightColor = Color(
+        pinnedProjects.getOrNull(1)?.accentColorHex
+            ?: projects.firstOrNull()?.accentColorHex
+            ?: 0xFF22D3EEL
+    )
+
     Scaffold(
         containerColor = RawColors.ObsidianBg
     ) { padding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(padding)
         ) {
+            AmbientTopGlow(
+                leftColor = glowLeftColor,
+                rightColor = glowRightColor,
+                depth = 260.dp,
+                visibility = {
+                    if (listState.firstVisibleItemIndex > 0) 0f
+                    else (1f - (listState.firstVisibleItemScrollOffset / 240f)).coerceIn(0f, 1f)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+            )
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             // 1. Studio Header
             item {
                 Row(
@@ -229,12 +259,13 @@ fun HomeScreen(
                         // Primary Create Project Bento Hero
                         Surface(
                             onClick = { showCreateSheet = true },
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(RawMotionSpecs.HomeCardRadius),
                             color = Color.Transparent,
                             modifier = Modifier
                                 .weight(1.35f)
                                 .height(132.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .tactilePressScale()
+                                .clip(RoundedCornerShape(RawMotionSpecs.HomeCardRadius))
                                 .background(
                                     Brush.linearGradient(
                                         listOf(Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFF0EA5E9))
@@ -498,9 +529,11 @@ fun HomeScreen(
                 }
             } else if (settings.projectsViewMode == ProjectsViewMode.BENTO_GRID) {
                 val rows = filteredProjects.chunked(2)
-                items(rows) { rowItems ->
+                items(rows, key = { row -> row.joinToString("_") { it.id } }) { rowItems ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         rowItems.forEach { proj ->
@@ -524,7 +557,9 @@ fun HomeScreen(
                 items(filteredProjects, key = { it.id }) { proj ->
                     BentoProjectCard(
                         project = proj,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(),
                         isCompactList = true,
                         onOpen = { onOpenProject(proj.id) },
                         onTogglePin = { onTogglePin(proj.id) },
@@ -535,6 +570,7 @@ fun HomeScreen(
                     )
                 }
             }
+        }
         }
     }
 
@@ -610,10 +646,10 @@ private fun BentoActionTile(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = RawColors.SurfaceCard,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-        modifier = modifier
+        shape = RoundedCornerShape(18.dp),
+        color = RawColors.SurfaceCard.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.38f)),
+        modifier = modifier.tactilePressScale()
     ) {
         Row(
             modifier = Modifier
@@ -648,10 +684,13 @@ private fun PinnedProjectHeroCard(
     val accent = Color(project.accentColorHex)
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(RawMotionSpecs.HomeCardRadius),
         color = RawColors.SurfaceElevated,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
-        modifier = Modifier.width(248.dp)
+        modifier = Modifier
+            .width(248.dp)
+            .tactilePressScale()
+            .damageBoundary()
     ) {
         Column {
             Box(
@@ -721,13 +760,13 @@ private fun BentoProjectCard(
 
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(RawMotionSpecs.HomeCardRadius),
         color = RawColors.SurfaceCard,
         border = BorderStroke(
             width = 1.dp,
             color = if (project.isPinned) RawColors.AccentAmber.copy(alpha = 0.65f) else RawColors.BorderSubtle
         ),
-        modifier = modifier
+        modifier = modifier.tactilePressScale()
     ) {
         Column {
             if (!isCompactList) {

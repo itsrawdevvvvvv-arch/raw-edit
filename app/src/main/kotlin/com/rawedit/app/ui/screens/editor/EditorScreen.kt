@@ -98,6 +98,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rawedit.app.engine.KeyframeSolver
+import com.rawedit.app.ui.motion.damageBoundary
 import com.rawedit.app.ui.components.BezierCurveEditor
 import com.rawedit.app.ui.components.ColorWheelPicker
 import com.rawedit.app.ui.components.DynamicPluginParameterCard
@@ -293,7 +294,8 @@ fun EditorScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(215.dp)
-                    .background(Color(0xFF050609)),
+                    .background(Color(0xFF050609))
+                    .damageBoundary(),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
