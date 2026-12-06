@@ -9,26 +9,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 object RawColors {
-    // Pure OLED black base + crisp glass surfaces inspired by Mochy-Music's dark studio look
+    // Pure OLED Black + Monochrome Charcoal Cards + Keyflaw Blue Action Pill
     val ObsidianBg = Color(0xFF000000)
-    val SurfaceCard = Color(0xFF121216)
-    val SurfaceElevated = Color(0xFF1A1A22)
-    val BorderSubtle = Color(0xFF282834)
-    val PrimaryViolet = Color(0xFF8B5CF6)
-    val AccentCyan = Color(0xFF22D3EE)
+    val SurfaceCard = Color(0xFF141416)
+    val SurfaceElevated = Color(0xFF1E1E22)
+    val PillSurface = Color(0xFF1C1C1E)
+    val PillSelected = Color(0xFF323236)
+    val BorderSubtle = Color(0xFF28282C)
+
+    // Primary editor action blue (from Keyflaw Export/Controls) + crisp white monochrome ink
+    val KeyflawBlue = Color(0xFF1E88E5)
+    val PrimaryViolet = Color(0xFF2196F3)
+    val AccentCyan = Color(0xFF38BDF8)
     val AccentAmber = Color(0xFFFBBF24)
     val AccentPink = Color(0xFFF472B6)
     val AccentEmerald = Color(0xFF34D399)
-    val TextPrimary = Color(0xFFF8FAFC)
-    val TextSecondary = Color(0xFFB0B3C0)
-    val DangerRed = Color(0xFFF87171)
+
+    // Layer bar colors matching Keyflaw timeline
+    val TrackBlue = Color(0xFF1565C0)
+    val TrackRed = Color(0xFFC62828)
+    val TrackOlive = Color(0xFF827717)
+    val TrackPurple = Color(0xFF5E35B1)
+    val TrackTeal = Color(0xFF00838F)
+
+    val TextPrimary = Color(0xFFFFFFFF)
+    val TextSecondary = Color(0xFF8E8E93)
+    val DangerRed = Color(0xFFEF4444)
 }
 
 private val DarkPalette = darkColorScheme(
-    primary = RawColors.PrimaryViolet,
+    primary = RawColors.KeyflawBlue,
     onPrimary = Color.White,
-    secondary = RawColors.AccentCyan,
-    onSecondary = Color.Black,
+    primaryContainer = RawColors.PillSelected,
+    onPrimaryContainer = Color.White,
+    secondary = RawColors.PillSelected,
+    onSecondary = Color.White,
     tertiary = RawColors.AccentAmber,
     background = RawColors.ObsidianBg,
     onBackground = RawColors.TextPrimary,

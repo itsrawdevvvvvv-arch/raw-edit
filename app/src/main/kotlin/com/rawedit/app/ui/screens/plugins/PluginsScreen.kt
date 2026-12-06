@@ -69,7 +69,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rawedit.app.ui.components.DynamicPluginParameterCard
 import com.rawedit.app.ui.theme.RawColors
 import com.rawedit.core.gl.ShaderValidator
@@ -98,18 +100,6 @@ fun PluginsScreen(
     onImportPluginClick: () -> Unit,
     initialCustomizeSuiteId: String? = null
 ) {
-    val scope = rememberCoroutineScope()
-    var statusMessage by remember { mutableStateOf<String?>(null) }
-    var scannedFiles by remember { mutableStateOf<List<DiscoveredPackageFile>>(emptyList()) }
-    var showScanDialog by remember { mutableStateOf(false) }
-
-    var apiKeyTarget by remember {
-        mutableStateOf<PluginSuite?>(null)
-    }
-    var customizeTarget by remember(initialCustomizeSuiteId, suites) {
-        mutableStateOf(suites.firstOrNull { it.id == initialCustomizeSuiteId })
-    }
-
     Scaffold(
         containerColor = RawColors.ObsidianBg,
         topBar = {
@@ -122,9 +112,9 @@ fun PluginsScreen(
                 },
                 title = {
                     Column {
-                        Text("Plugins & Effect Suites", fontWeight = FontWeight.Bold, color = RawColors.TextPrimary)
+                        Text("Plugins & Suites", fontWeight = FontWeight.Bold, color = RawColors.TextPrimary)
                         Text(
-                            ".kfpack • .kfplug • .rawplug • Encrypted API Keys & Custom UI",
+                            ".kfpack • .kfplug • API Keys & Custom UI",
                             style = MaterialTheme.typography.labelSmall,
                             color = RawColors.TextSecondary
                         )
@@ -133,46 +123,94 @@ fun PluginsScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = onImportPluginClick,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = RawColors.PrimaryViolet)
+        Box(modifier = Modifier.padding(padding)) {
+            PluginsContent(
+                suites = suites,
+                pluginRepository = pluginRepository,
+                onImportPluginClick = onImportPluginClick,
+                initialCustomizeSuiteId = initialCustomizeSuiteId,
+                bottomPadding = 24.dp
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PluginsContent(
+    suites: List<PluginSuite>,
+    pluginRepository: PluginRepository,
+    onImportPluginClick: () -> Unit,
+    initialCustomizeSuiteId: String? = null,
+    bottomPadding: Dp = 24.dp
+) {
+    val scope = rememberCoroutineScope()
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var scannedFiles by remember { mutableStateOf<List<DiscoveredPackageFile>>(emptyList()) }
+    var showScanDialog by remember { mutableStateOf(false) }
+
+    var apiKeyTarget by remember {
+        mutableStateOf<PluginSuite?>(null)
+    }
+    var customizeTarget by remember(initialCustomizeSuiteId, suites) {
+        mutableStateOf(suites.firstOrNull { it.id == initialCustomizeSuiteId })
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                "Plugins & Suites",
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White
+            )
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onImportPluginClick,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = RawColors.KeyflawBlue)
+                ) {
+                    Icon(Icons.Default.FileOpen, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text("Import .kfpack")
+                }
+                Surface(
+                    onClick = {
+                        scope.launch {
+                            scannedFiles = PluginStorageScanner.scanDeviceStorage()
+                            showScanDialog = true
+                        }
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                    color = RawColors.PillSurface,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.FileOpen, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.FolderOpen, null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text("Import .kfpack / .kfplug")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                scannedFiles = PluginStorageScanner.scanDeviceStorage()
-                                showScanDialog = true
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Scan Storage")
+                        Text("Scan Storage", style = MaterialTheme.typography.labelLarge, color = Color.White)
                     }
                 }
             }
+        }
 
             statusMessage?.let { msg ->
                 item {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = RawColors.SurfaceElevated,
-                        border = BorderStroke(1.dp, RawColors.AccentCyan.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -191,12 +229,11 @@ fun PluginsScreen(
                 val accent = Color(uiConfig.accentColorHex)
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = RawColors.SurfaceCard,
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -206,7 +243,8 @@ fun PluginsScreen(
                                 Text(
                                     uiConfig.customTitle?.takeIf { it.isNotBlank() } ?: suite.name,
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
                                 )
                                 Text(
                                     "${suite.author} • v${suite.version} • ${suite.sourceFormat} • ${suite.effects.size} effect(s)",
@@ -225,22 +263,39 @@ fun PluginsScreen(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AssistChip(
+                            Surface(
                                 onClick = { apiKeyTarget = suite },
-                                leadingIcon = { Icon(Icons.Default.Key, null, Modifier.size(16.dp)) },
-                                label = {
+                                shape = RoundedCornerShape(999.dp),
+                                color = RawColors.PillSurface
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(Icons.Default.Key, null, Modifier.size(14.dp), tint = Color.White)
                                     Text(
-                                        if (keyCount > 0) "API Keys ($keyCount)" else "Attach API Key",
-                                        style = MaterialTheme.typography.labelSmall
+                                        if (keyCount > 0) "Keys ($keyCount)" else "API Key",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White
                                     )
                                 }
-                            )
-                            AssistChip(
+                            }
+                            Surface(
                                 onClick = { customizeTarget = suite },
-                                leadingIcon = { Icon(Icons.Default.Palette, null, Modifier.size(16.dp)) },
-                                label = { Text("Customize UI", style = MaterialTheme.typography.labelSmall) }
-                            )
-                            AssistChip(
+                                shape = RoundedCornerShape(999.dp),
+                                color = RawColors.PillSurface
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(Icons.Default.Palette, null, Modifier.size(14.dp), tint = Color.White)
+                                    Text("Customize UI", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                                }
+                            }
+                            Surface(
                                 onClick = {
                                     scope.launch {
                                         val shader = suite.effects.firstOrNull()?.fragmentShader ?: ""
@@ -250,9 +305,18 @@ fun PluginsScreen(
                                         statusMessage = "${suite.name}: ${res.log}"
                                     }
                                 },
-                                leadingIcon = { Icon(Icons.Default.PlayArrow, null, Modifier.size(16.dp)) },
-                                label = { Text("Test GLSL", style = MaterialTheme.typography.labelSmall) }
-                            )
+                                shape = RoundedCornerShape(999.dp),
+                                color = RawColors.PillSurface
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(Icons.Default.PlayArrow, null, Modifier.size(14.dp), tint = Color.White)
+                                    Text("Test GLSL", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                                }
+                            }
                             if (!suite.id.startsWith("rawedit.starter.")) {
                                 IconButton(onClick = { pluginRepository.removeSuite(suite.id) }) {
                                     Icon(Icons.Default.Delete, "Remove plugin", tint = RawColors.DangerRed)
@@ -262,7 +326,6 @@ fun PluginsScreen(
                     }
                 }
             }
-        }
     }
 
     apiKeyTarget?.let { suite ->

@@ -24,13 +24,14 @@ import com.rawedit.app.ui.screens.home.HomeScreen
 import com.rawedit.app.ui.screens.plugins.PluginsScreen
 import com.rawedit.app.ui.screens.settings.SettingsScreen
 import com.rawedit.app.ui.theme.RawEditTheme
+import com.rawedit.core.model.AspectRatioPreset
 import com.rawedit.core.model.RawProject
 import com.rawedit.core.plugins.PluginSuiteParser
 import com.rawedit.core.plugins.SuiteParseResult
 import java.io.File
 
 private sealed class AppRoute {
-    data object Home : AppRoute()
+    data class Home(val tabIndex: Int = 0, val customizeSuiteId: String? = null) : AppRoute()
     data class Editor(val projectId: String) : AppRoute()
     data class Plugins(val customizeSuiteId: String? = null) : AppRoute()
     data object Settings : AppRoute()
@@ -145,7 +146,7 @@ private fun RawEditAppRoot(
     val presets by app.pluginRepository.presets.collectAsState()
     val clipboardEffects by app.pluginRepository.clipboardEffects.collectAsState()
 
-    var route by remember { mutableStateOf<AppRoute>(AppRoute.Home) }
+    var route by remember { mutableStateOf<AppRoute>(AppRoute.Home()) }
 
     LaunchedEffect(initialIntentUri) {
         if (initialIntentUri != null) {
@@ -153,7 +154,7 @@ private fun RawEditAppRoot(
             if (outcome != null && outcome.startsWith("PROJECT:")) {
                 route = AppRoute.Editor(outcome.removePrefix("PROJECT:"))
             } else if (outcome != null && outcome.startsWith("PLUGIN:")) {
-                route = AppRoute.Plugins()
+                route = AppRoute.Home(tabIndex = 2)
             }
         }
     }
@@ -175,89 +176,92 @@ private fun RawEditAppRoot(
         label = "rawEditRouteTransition"
     ) { current ->
         when (current) {
-        is AppRoute.Home -> {
-            HomeScreen(
-                projects = projects,
-                settings = settings,
-                installedPluginCount = suites.size,
-                presetCount = presets.size,
-                onOpenProject = { id ->
-                    app.projectRepository.markOpened(id)
-                    route = AppRoute.Editor(id)
-                },
-                onCreateProject = { title, ratio, w, h, fps, durMs, bg, tags ->
-                    val created = app.projectRepository.createProject(
-                        title = title,
-                        aspectRatio = ratio,
-                        customWidth = w,
-                        customHeight = h,
-                        fps = fps,
-                        durationMs = durMs,
-                        bgColorHex = bg,
-                        tags = tags
-                    )
-                    route = AppRoute.Editor(created.id)
-                },
-                onQuickStudioProject = { title, layers, tags ->
-                    val created = app.projectRepository.createProject(
-                        title = title,
-                        aspectRatio = com.rawedit.core.model.AspectRatioPreset.PORTRAIT_9_16,
-                        tags = tags,
-                        initialLayers = layers
-                    )
-                    route = AppRoute.Editor(created.id)
-                },
-                onTogglePin = { app.projectRepository.togglePin(it) },
-                onRenameProject = { id, name -> app.projectRepository.renameProject(id, name) },
-                onDuplicateProject = { app.projectRepository.duplicateProject(it) },
-                onDeleteProject = { app.projectRepository.deleteProject(it) },
-                onShareProjectFile = onShareProject,
-                onImportFileClick = { filePicker.launch(arrayOf("*/*")) },
-                onOpenPlugins = { route = AppRoute.Plugins() },
-                onOpenSettings = { route = AppRoute.Settings },
-                onUpdateSettings = { app.projectRepository.updateSettings(it) }
-            )
-        }
-
-        is AppRoute.Editor -> {
-            val proj = projects.firstOrNull { it.id == current.projectId }
-            if (proj == null) {
-                route = AppRoute.Home
-            } else {
-                EditorScreen(
-                    initialProject = proj,
+            is AppRoute.Home -> {
+                HomeScreen(
+                    projects = projects,
                     settings = settings,
                     pluginRepository = app.pluginRepository,
                     suites = suites,
-                    presets = presets,
-                    clipboardEffects = clipboardEffects,
-                    onProjectChanged = { app.projectRepository.updateProject(it) },
-                    onExportRecorded = { summary -> app.projectRepository.recordExportResult(proj.id, summary) },
-                    onUpdateSettings = { app.projectRepository.updateSettings(it) },
-                    onOpenPluginCustomizer = { suiteId -> route = AppRoute.Plugins(customizeSuiteId = suiteId) },
-                    onOpenPluginsHub = { route = AppRoute.Plugins() },
-                    onBack = { route = AppRoute.Home }
+                    presetCount = presets.size,
+                    initialTabIndex = current.tabIndex,
+                    initialCustomizeSuiteId = current.customizeSuiteId,
+                    onOpenProject = { id ->
+                        app.projectRepository.markOpened(id)
+                        route = AppRoute.Editor(id)
+                    },
+                    onCreateProject = { title, ratio, w, h, fps, durMs, bg, tags ->
+                        val created = app.projectRepository.createProject(
+                            title = title,
+                            aspectRatio = ratio,
+                            customWidth = w,
+                            customHeight = h,
+                            fps = fps,
+                            durationMs = durMs,
+                            bgColorHex = bg,
+                            tags = tags
+                        )
+                        route = AppRoute.Editor(created.id)
+                    },
+                    onQuickStudioProject = { title, layers, tags ->
+                        val created = app.projectRepository.createProject(
+                            title = title,
+                            aspectRatio = AspectRatioPreset.PORTRAIT_9_16,
+                            tags = tags,
+                            initialLayers = layers
+                        )
+                        route = AppRoute.Editor(created.id)
+                    },
+                    onTogglePin = { app.projectRepository.togglePin(it) },
+                    onRenameProject = { id, name -> app.projectRepository.renameProject(id, name) },
+                    onDuplicateProject = { app.projectRepository.duplicateProject(it) },
+                    onDeleteProject = { app.projectRepository.deleteProject(it) },
+                    onShareProjectFile = onShareProject,
+                    onImportFileClick = { filePicker.launch(arrayOf("*/*")) },
+                    onImportPluginClick = { filePicker.launch(arrayOf("*/*")) },
+                    onUpdateSettings = { app.projectRepository.updateSettings(it) }
                 )
             }
-        }
 
-        is AppRoute.Plugins -> {
-            PluginsScreen(
-                suites = suites,
-                pluginRepository = app.pluginRepository,
-                onBack = { route = AppRoute.Home },
-                onImportPluginClick = { filePicker.launch(arrayOf("*/*")) },
-                initialCustomizeSuiteId = current.customizeSuiteId
-            )
-        }
+            is AppRoute.Editor -> {
+                val proj = projects.firstOrNull { it.id == current.projectId }
+                if (proj == null) {
+                    route = AppRoute.Home()
+                } else {
+                    EditorScreen(
+                        initialProject = proj,
+                        settings = settings,
+                        pluginRepository = app.pluginRepository,
+                        suites = suites,
+                        presets = presets,
+                        clipboardEffects = clipboardEffects,
+                        onProjectChanged = { app.projectRepository.updateProject(it) },
+                        onExportRecorded = { summary -> app.projectRepository.recordExportResult(proj.id, summary) },
+                        onUpdateSettings = { app.projectRepository.updateSettings(it) },
+                        onOpenPluginCustomizer = { suiteId -> route = AppRoute.Plugins(customizeSuiteId = suiteId) },
+                        onOpenPluginsHub = { route = AppRoute.Plugins() },
+                        onOpenSettings = { route = AppRoute.Settings },
+                        onBack = { route = AppRoute.Home() }
+                    )
+                }
+            }
 
-        is AppRoute.Settings -> {
-            SettingsScreen(
-                settings = settings,
-                onUpdateSettings = { app.projectRepository.updateSettings(it) },
-                onBack = { route = AppRoute.Home }
-            )
-        }
+            is AppRoute.Plugins -> {
+                PluginsScreen(
+                    suites = suites,
+                    pluginRepository = app.pluginRepository,
+                    onBack = { route = AppRoute.Home(tabIndex = 2) },
+                    onImportPluginClick = { filePicker.launch(arrayOf("*/*")) },
+                    initialCustomizeSuiteId = current.customizeSuiteId
+                )
+            }
+
+            is AppRoute.Settings -> {
+                SettingsScreen(
+                    settings = settings,
+                    onUpdateSettings = { app.projectRepository.updateSettings(it) },
+                    onBack = { route = AppRoute.Home(tabIndex = 3) }
+                )
+            }
         }
     }
 }
