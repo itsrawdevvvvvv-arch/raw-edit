@@ -352,10 +352,10 @@ fun EditorScreen(
                         .forEach { layer ->
                             val posX = evalProp(layer, "transform.x", layer.transform.x, playheadMs, project.markers)
                             val posY = evalProp(layer, "transform.y", layer.transform.y, playheadMs, project.markers)
-                            val scaleX = evalProp(layer, "transform.scaleX", layer.transform.scaleX, playheadMs, project.markers)
-                            val scaleY = evalProp(layer, "transform.scaleY", layer.transform.scaleY, playheadMs, project.markers)
-                            val rotZ = evalProp(layer, "transform.rotationZ", layer.transform.rotationZ, playheadMs, project.markers)
-                            val opacity = evalProp(layer, "transform.opacity", layer.transform.opacity, playheadMs, project.markers)
+                            val layerScaleX = evalProp(layer, "transform.scaleX", layer.transform.scaleX, playheadMs, project.markers)
+                            val layerScaleY = evalProp(layer, "transform.scaleY", layer.transform.scaleY, playheadMs, project.markers)
+                            val layerRotZ = evalProp(layer, "transform.rotationZ", layer.transform.rotationZ, playheadMs, project.markers)
+                            val layerOpacity = evalProp(layer, "transform.opacity", layer.transform.opacity, playheadMs, project.markers)
                                 .coerceIn(0f, 1f)
 
                             val isSelected = layer.id == selectedLayerId
@@ -364,12 +364,12 @@ fun EditorScreen(
                                     .graphicsLayer {
                                         translationX = posX
                                         translationY = posY
-                                        scaleX = scaleX
-                                        scaleY = scaleY
-                                        rotationZ = rotZ
+                                        scaleX = layerScaleX
+                                        scaleY = layerScaleY
+                                        rotationZ = layerRotZ
                                         rotationX = if (layer.is3DEnabled) layer.transform.rotationX else 0f
                                         rotationY = if (layer.is3DEnabled) layer.transform.rotationY else 0f
-                                        alpha = opacity
+                                        alpha = layerOpacity
                                         cameraDistance = 14f * density
                                     }
                                     .then(
